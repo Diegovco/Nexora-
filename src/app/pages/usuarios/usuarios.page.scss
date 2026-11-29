@@ -237,6 +237,17 @@ ion-toolbar {
     }
   }
 
+  .recurso-thumb {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    border-radius: 11px;
+    object-fit: cover;
+    flex-shrink: 0;
+    display: block;
+    background-color: #1a2942;
+  }
+
   .item-text {
     min-width: 0;
     text-align: left;

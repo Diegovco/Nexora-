@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import {
   IonHeader,
   IonToolbar,
@@ -93,40 +95,71 @@ export class GestionReservasPage implements OnInit {
 
   cargarTodasLasReservas() {
     this.cargando = true;
-    this.http.get<any>(`${this.apiUrl}/getReservas`).subscribe({
-      next: (resp) => {
+    forkJoin({
+      reservasResp: this.http.get<any>(`${this.apiUrl}/getReservas?t=${Date.now()}`),
+      recursosResp: this.http.get<any>(`${this.apiUrl}/getRecursos?t=${Date.now()}`).pipe(
+        catchError(() => of({ Respuesta: [] }))
+      )
+    }).subscribe({
+      next: ({ reservasResp, recursosResp }) => {
         this.zone.run(() => {
-          const crudas: any[] = Array.isArray(resp) ? resp : (resp?.Respuesta || []);
+          const crudas: any[] = Array.isArray(reservasResp) ? reservasResp : (reservasResp?.Respuesta || []);
+          const recursos: any[] = Array.isArray(recursosResp) ? recursosResp : (recursosResp?.Respuesta || []);
 
-          const normalizadas = crudas.map((r: any, idx: number) => ({
-            _id: this.extraerId(r._id || r.reserva_id),
-            codigoRecurso: String(r.codigoRecurso || r.codigo || r.strcodigo || 'S/C').trim(),
-            nombreRecurso: String(
+          const mapaFotos = new Map<string, string>();
+          for (const rec of recursos) {
+            const foto = String(rec.foto || rec.strfoto || '').trim();
+            if (!foto) continue;
+            const recId = this.extraerId(rec._id);
+            const recCod = String(rec.codigo || rec.strcodigo || '').trim().toUpperCase();
+            const recNom = String(rec.nombre || rec.strnombre || '').trim().toLowerCase();
+            if (recId) mapaFotos.set(recId, foto);
+            if (recCod) mapaFotos.set(recCod, foto);
+            if (recNom) mapaFotos.set(recNom, foto);
+          }
+
+          const normalizadas = crudas.map((r: any, idx: number) => {
+            const idRecurso = this.extraerId(r.recursoId || r.recurso_id);
+            const codigoRecurso = String(r.codigoRecurso || r.codigo || r.strcodigo || 'S/C').trim();
+            const nombreRecurso = String(
               r.nombreRecurso ||
               r.strnombreRecurso ||
               r.recurso ||
               r.nombre ||
               'Recurso'
-            ).trim(),
-            ubicacion: String(r.ubicacion || r.strubicacion || 'Campus UTC').trim(),
-            solicitante: String(
-              r.solicitante ||
-              r.matricula ||
-              r.strmatricula ||
-              r.correo ||
-              r.strcorreoUsuario ||
-              'Sin matrícula'
-            ).trim(),
-            matricula: String(r.matricula || r.strmatricula || r.solicitante || '').trim(),
-            correo: String(r.correo || r.strcorreoUsuario || '').trim(),
-            fecha: this.normalizarFechaISO(r.fecha || r.strfecha || r.fechaReserva),
-            horaInicio: String(r.horaInicio || r.strhoraInicio || '00:00').trim(),
-            horaFin: String(r.horaFin || r.strhoraFin || '').trim(),
-            motivo: String(r.motivo || r.strmotivo || '').trim(),
-            estado: String(r.estado || r.strestado || 'Pendiente').trim(),
-            aprobadoPor: String(r.aprobadoPor || '').trim(),
-            ordenOriginal: idx
-          }));
+            ).trim();
+            const fotoRecurso =
+              String(r.foto || r.strfoto || '').trim() ||
+              mapaFotos.get(idRecurso) ||
+              mapaFotos.get(codigoRecurso.toUpperCase()) ||
+              mapaFotos.get(nombreRecurso.toLowerCase()) ||
+              '';
+
+            return {
+              _id: this.extraerId(r._id || r.reserva_id),
+              codigoRecurso,
+              nombreRecurso,
+              foto: fotoRecurso,
+              ubicacion: String(r.ubicacion || r.strubicacion || 'Campus UTC').trim(),
+              solicitante: String(
+                r.solicitante ||
+                r.matricula ||
+                r.strmatricula ||
+                r.correo ||
+                r.strcorreoUsuario ||
+                'Sin matrícula'
+              ).trim(),
+              matricula: String(r.matricula || r.strmatricula || r.solicitante || '').trim(),
+              correo: String(r.correo || r.strcorreoUsuario || '').trim(),
+              fecha: this.normalizarFechaISO(r.fecha || r.strfecha || r.fechaReserva),
+              horaInicio: String(r.horaInicio || r.strhoraInicio || '00:00').trim(),
+              horaFin: String(r.horaFin || r.strhoraFin || '').trim(),
+              motivo: String(r.motivo || r.strmotivo || '').trim(),
+              estado: String(r.estado || r.strestado || 'Pendiente').trim(),
+              aprobadoPor: String(r.aprobadoPor || '').trim(),
+              ordenOriginal: idx
+            };
+          });
 
           this.ordenarFIFO(normalizadas);
           this.todasLasReservas = normalizadas;

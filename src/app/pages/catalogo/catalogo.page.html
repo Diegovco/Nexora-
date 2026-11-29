@@ -79,7 +79,11 @@
       @for (r of recursos; track r._id || r.codigo || $index) {
         <div class="item-card">
           <div class="item-info">
-            <div class="icon-box">{{ r.codigo }}</div>
+            @if (r.foto) {
+              <img [src]="r.foto" [alt]="r.nombre" class="recurso-thumb" />
+            } @else {
+              <div class="icon-box">{{ r.codigo }}</div>
+            }
             <div class="item-text">
               <h4 class="item-title">{{ r.nombre }}</h4>
               <p class="item-subtitle">{{ r.ubicacion }} · Cant: {{ r.cantidad }}</p>

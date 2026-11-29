@@ -34,7 +34,11 @@
         @for (item of colaAprobadas; track item.reserva_id || $index; let i = $index) {
           <div class="item-card" [class.turno-activo]="i === 0">
             <div class="item-info">
-              <div class="icon-box">#{{ i + 1 }}</div>
+              @if (item.foto) {
+                <img [src]="item.foto" [alt]="item.nombreRecurso" class="recurso-thumb" />
+              } @else {
+                <div class="icon-box">#{{ i + 1 }}</div>
+              }
               <div class="item-text">
                 <h4 class="item-title">{{ item.nombreRecurso }} ({{ item.codigoRecurso }})</h4>
                 <p class="item-subtitle">Matrícula: <strong>{{ item.solicitante }}</strong> · {{ item.ubicacion }}</p>

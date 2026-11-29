@@ -32,6 +32,7 @@ import { environment } from '../../../environments/environment';
 
 export interface RecursoCatalogo extends Recurso {
   _id?: string;
+  foto?: string;
 }
 
 @Component({
@@ -161,7 +162,8 @@ export class CatalogoPage implements OnInit {
             ubicacion: String(item.ubicacion || item.strubicacion || 'Campus UTC').trim(),
             estado,
             cantidad: disponiblesReales,
-            descripcion: String(item.descripcion || item.strdescripcion || '').trim()
+            descripcion: String(item.descripcion || item.strdescripcion || '').trim(),
+            foto: String(item.foto || item.strfoto || '').trim()
           };
         });
 

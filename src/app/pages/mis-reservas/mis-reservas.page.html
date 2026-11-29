@@ -53,7 +53,11 @@
           <div class="item-card" [class.destacada-card]="r.estado.toLowerCase() === 'pendiente'">
             <div class="card-top">
               <div class="item-info">
-                <div class="icon-box">#{{ r.turno || ($index + 1) }}</div>
+                @if (r.foto) {
+                  <img [src]="r.foto" [alt]="r.nombreRecurso" class="recurso-thumb" />
+                } @else {
+                  <div class="icon-box">#{{ r.turno || ($index + 1) }}</div>
+                }
                 <div class="item-text">
                   <h4 class="item-title">{{ r.nombreRecurso }} ({{ r.codigoRecurso }})</h4>
                   <p class="item-subtitle">{{ r.ubicacion }} · Matrícula: {{ r.solicitante }}</p>
