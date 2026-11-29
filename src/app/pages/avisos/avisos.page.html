@@ -1,13 +1,126 @@
-<ion-header [translucent]="true">
+<ion-header class="ion-no-border">
   <ion-toolbar>
-    <ion-title>avisos</ion-title>
+    <div slot="start" class="logo-container">
+      <div class="logo">
+        <img src="assets/img/nexora-logo.png" alt="Nexora" />
+      </div>
+      <h1 class="app-title">Avisos</h1>
+    </div>
+
+    <button slot="end" type="button" class="btn-marcar-leidos" (click)="marcarTodosLeidos()">
+      Marcar como leídos
+    </button>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">avisos</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="login-fondo">
+  <div class="main-wrapper">
+
+    <!-- Estado vacío -->
+    <div *ngIf="avisosHoy().length === 0 && avisosAnteriores().length === 0 && !cargando" class="empty-state">
+      {{ esEstudiante 
+        ? 'No tienes reservas programadas para mañana. Aquí aparecerán tus recordatorios 1 día antes.' 
+        : 'No hay reservas programadas para mañana por el momento.' }}
+    </div>
+
+    <!-- SECCIÓN HOY -->
+    <div *ngIf="avisosHoy().length > 0" class="seccion-grupo">
+      <p class="seccion-label">HOY</p>
+
+      <div class="lista-recursos">
+        <div
+          *ngFor="let aviso of avisosHoy()"
+          class="item-card aviso-item"
+          [class.no-leido]="!aviso.leido"
+          (click)="marcarComoLeido(aviso)">
+
+          <div class="aviso-icon-circle" [ngClass]="esEstudiante ? 'alerta' : 'info'">
+            <ion-icon [name]="esEstudiante ? 'time-outline' : 'shield-checkmark-outline'"></ion-icon>
+          </div>
+
+          <div class="aviso-body">
+            <div class="aviso-top-row">
+              <h3 class="item-title">{{ aviso.titulo }}</h3>
+              <span class="aviso-tiempo">{{ aviso.etiquetaTiempo }}</span>
+            </div>
+            <p class="aviso-descripcion">{{ aviso.mensaje }}</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN ANTERIORES -->
+    <div *ngIf="avisosAnteriores().length > 0" class="seccion-grupo">
+      <p class="seccion-label">ANTERIORES</p>
+
+      <div class="lista-recursos">
+        <div
+          *ngFor="let aviso of avisosAnteriores()"
+          class="item-card aviso-item"
+          [class.no-leido]="!aviso.leido"
+          (click)="marcarComoLeido(aviso)">
+
+          <div class="aviso-icon-circle" [ngClass]="esEstudiante ? 'alerta' : 'info'">
+            <ion-icon [name]="esEstudiante ? 'time-outline' : 'shield-checkmark-outline'"></ion-icon>
+          </div>
+
+          <div class="aviso-body">
+            <div class="aviso-top-row">
+              <h3 class="item-title">{{ aviso.titulo }}</h3>
+              <span class="aviso-tiempo">{{ aviso.etiquetaTiempo }}</span>
+            </div>
+            <p class="aviso-descripcion">{{ aviso.mensaje }}</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
 </ion-content>
+
+<!-- Barra de navegación inferior flotante -->
+<ion-footer class="ion-no-border footer-wrapper">
+  <nav class="nx-barra">
+    @if (esEstudiante) {
+      <a routerLink="/inicio" routerLinkActive="activa" [routerLinkActiveOptions]="{ exact: true }">
+        <ion-icon name="home-outline"></ion-icon>
+        <span>Inicio</span>
+      </a>
+      <a routerLink="/catalogo" routerLinkActive="activa">
+        <ion-icon name="grid-outline"></ion-icon>
+        <span>Catálogo</span>
+      </a>
+      <a routerLink="/mis-reservas" routerLinkActive="activa">
+        <ion-icon name="receipt-outline"></ion-icon>
+        <span>Mis Reservas</span>
+      </a>
+      <a routerLink="/reportes" routerLinkActive="activa">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <span>Reportar</span>
+      </a>
+    } @else {
+      <a routerLink="/inicio" routerLinkActive="activa" [routerLinkActiveOptions]="{ exact: true }">
+        <ion-icon name="home-outline"></ion-icon>
+        <span>Inicio</span>
+      </a>
+      <a routerLink="/admin-recursos" routerLinkActive="activa">
+        <ion-icon name="cube-outline"></ion-icon>
+        <span>Recursos</span>
+      </a>
+      <a routerLink="/escanear" routerLinkActive="activa">
+        <ion-icon name="scan-outline"></ion-icon>
+        <span>Escanear</span>
+      </a>
+      <a routerLink="/gestion-reservas" routerLinkActive="activa">
+        <ion-icon name="document-text-outline"></ion-icon>
+        <span>Gestión</span>
+      </a>
+      <a routerLink="/registros" routerLinkActive="activa">
+        <ion-icon name="checkmark-done-outline"></ion-icon>
+        <span>Aprobadas</span>
+      </a>
+    }
+  </nav>
+</ion-footer>
