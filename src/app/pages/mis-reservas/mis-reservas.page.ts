@@ -2,6 +2,8 @@ import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import {
   IonHeader,
   IonToolbar,
@@ -169,27 +171,58 @@ export class MisReservasPage implements OnInit {
     }
 
     this.cargando = true;
-    this.http.get<any>(`${this.apiUrl}/getReservas?t=${Date.now()}`).subscribe({
-      next: (resp) => {
+    forkJoin({
+      reservasResp: this.http.get<any>(`${this.apiUrl}/getReservas?t=${Date.now()}`),
+      recursosResp: this.http.get<any>(`${this.apiUrl}/getRecursos?t=${Date.now()}`).pipe(
+        catchError(() => of({ Respuesta: [] }))
+      )
+    }).subscribe({
+      next: ({ reservasResp, recursosResp }) => {
         this.zone.run(() => {
-          const crudas: any[] = Array.isArray(resp) ? resp : (resp?.Respuesta || []);
+          const crudas: any[] = Array.isArray(reservasResp) ? reservasResp : (reservasResp?.Respuesta || []);
+          const recursos: any[] = Array.isArray(recursosResp) ? recursosResp : (recursosResp?.Respuesta || []);
 
-          const normalizadas = crudas.map((r: any, idx: number) => ({
-            _id: this.extraerId(r._id || r.reserva_id),
-            turno: r.turno || 0,
-            codigoRecurso: String(r.codigoRecurso || r.codigo || 'S/C').trim(),
-            nombreRecurso: String(r.nombreRecurso || r.recurso || 'Recurso').trim(),
-            ubicacion: String(r.ubicacion || 'Campus UTC').trim(),
-            solicitante: String(r.solicitante || r.matricula || '').trim(),
-            matricula: String(r.matricula || r.strmatricula || '').trim(),
-            correo: String(r.correo || r.strcorreoUsuario || '').trim(),
-            fecha: this.normalizarFechaISO(r.fecha || r.strfecha),
-            horaInicio: String(r.horaInicio || '00:00').trim(),
-            horaFin: String(r.horaFin || '').trim(),
-            motivo: String(r.motivo || '').trim(),
-            estado: String(r.estado || 'Pendiente').trim(),
-            ordenOriginal: idx
-          }));
+          const mapaFotos = new Map<string, string>();
+          for (const rec of recursos) {
+            const foto = String(rec.foto || rec.strfoto || '').trim();
+            if (!foto) continue;
+            const recId = this.extraerId(rec._id);
+            const recCod = String(rec.codigo || rec.strcodigo || '').trim().toUpperCase();
+            const recNom = String(rec.nombre || rec.strnombre || '').trim().toLowerCase();
+            if (recId) mapaFotos.set(recId, foto);
+            if (recCod) mapaFotos.set(recCod, foto);
+            if (recNom) mapaFotos.set(recNom, foto);
+          }
+
+          const normalizadas = crudas.map((r: any, idx: number) => {
+            const idRecurso = this.extraerId(r.recursoId || r.recurso_id);
+            const codigoRecurso = String(r.codigoRecurso || r.codigo || 'S/C').trim();
+            const nombreRecurso = String(r.nombreRecurso || r.recurso || 'Recurso').trim();
+            const fotoRecurso =
+              String(r.foto || r.strfoto || '').trim() ||
+              mapaFotos.get(idRecurso) ||
+              mapaFotos.get(codigoRecurso.toUpperCase()) ||
+              mapaFotos.get(nombreRecurso.toLowerCase()) ||
+              '';
+
+            return {
+              _id: this.extraerId(r._id || r.reserva_id),
+              turno: r.turno || 0,
+              codigoRecurso,
+              nombreRecurso,
+              foto: fotoRecurso,
+              ubicacion: String(r.ubicacion || 'Campus UTC').trim(),
+              solicitante: String(r.solicitante || r.matricula || '').trim(),
+              matricula: String(r.matricula || r.strmatricula || '').trim(),
+              correo: String(r.correo || r.strcorreoUsuario || '').trim(),
+              fecha: this.normalizarFechaISO(r.fecha || r.strfecha),
+              horaInicio: String(r.horaInicio || '00:00').trim(),
+              horaFin: String(r.horaFin || '').trim(),
+              motivo: String(r.motivo || '').trim(),
+              estado: String(r.estado || 'Pendiente').trim(),
+              ordenOriginal: idx
+            };
+          });
 
           const filtradas = normalizadas.filter((r) => {
             const sol = r.solicitante.toLowerCase();

@@ -21,6 +21,7 @@ import { environment } from '../../../environments/environment';
 
 export interface RecursoInicio extends Recurso {
   _id?: string;
+  foto?: string;
 }
 
 export interface EstadisticaCategoria {
@@ -258,6 +259,7 @@ export class InicioPage implements OnInit {
               estado: item.estado || item.strestado || 'Disponible',
               cantidad,
               descripcion: item.descripcion || item.strdescripcion || '',
+              foto: item.foto || item.strfoto || '',
               orden: idx,
               fechaRegistro: String(item.fechaCreacion || item.createdAt || item.fecha || '').trim()
             };

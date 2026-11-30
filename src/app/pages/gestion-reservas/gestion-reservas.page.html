@@ -51,7 +51,11 @@
           <div class="item-card reserva-item">
             <div class="reserva-top">
               <div class="reserva-info">
-                <div class="icon-box">#{{ i + 1 }}</div>
+                @if (r.foto) {
+                  <img [src]="r.foto" [alt]="r.nombreRecurso" class="recurso-thumb" />
+                } @else {
+                  <div class="icon-box">#{{ i + 1 }}</div>
+                }
                 <div class="reserva-text">
                   <h4 class="item-title">{{ r.nombreRecurso }} ({{ r.codigoRecurso }})</h4>
                   <p class="item-subtitle">Solicitante: <strong>{{ r.solicitante }}</strong> · {{ r.ubicacion }}</p>

@@ -2,6 +2,8 @@ import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import {
   IonHeader,
   IonToolbar,
@@ -132,6 +134,12 @@ export class UsuariosPage implements OnInit {
     }
   }
 
+  private extraerId(rawId: any): string {
+    if (!rawId) return '';
+    if (typeof rawId === 'object' && rawId.$oid) return String(rawId.$oid).trim();
+    return String(rawId).trim();
+  }
+
   private normalizarFechaISO(raw: any): string {
     const s = String(raw || '').trim().slice(0, 10);
     if (!s) return '0000-00-00';
@@ -149,10 +157,28 @@ export class UsuariosPage implements OnInit {
     }
 
     this.cargando = true;
-    this.http.get<any>(`${this.apiUrl}/getReservas?t=${Date.now()}`).subscribe({
-      next: (resp) => {
+    forkJoin({
+      reservasResp: this.http.get<any>(`${this.apiUrl}/getReservas?t=${Date.now()}`),
+      recursosResp: this.http.get<any>(`${this.apiUrl}/getRecursos?t=${Date.now()}`).pipe(
+        catchError(() => of({ Respuesta: [] }))
+      )
+    }).subscribe({
+      next: ({ reservasResp, recursosResp }) => {
         this.zone.run(() => {
-          const crudas: any[] = Array.isArray(resp) ? resp : (resp?.Respuesta || []);
+          const crudas: any[] = Array.isArray(reservasResp) ? reservasResp : (reservasResp?.Respuesta || []);
+          const recursos: any[] = Array.isArray(recursosResp) ? recursosResp : (recursosResp?.Respuesta || []);
+
+          const mapaFotos = new Map<string, string>();
+          for (const rec of recursos) {
+            const foto = String(rec.foto || rec.strfoto || '').trim();
+            if (!foto) continue;
+            const recId = this.extraerId(rec._id);
+            const recCod = String(rec.codigo || rec.strcodigo || '').trim().toUpperCase();
+            const recNom = String(rec.nombre || rec.strnombre || '').trim().toLowerCase();
+            if (recId) mapaFotos.set(recId, foto);
+            if (recCod) mapaFotos.set(recCod, foto);
+            if (recNom) mapaFotos.set(recNom, foto);
+          }
 
           const matLower = this.matricula.toLowerCase().trim();
           const mailLower = this.correo.toLowerCase().trim();
@@ -200,13 +226,23 @@ export class UsuariosPage implements OnInit {
           }
 
           this.historialReservas = filtradas.map((r: any) => {
-            const id = typeof r._id === 'object' && r._id?.$oid ? r._id.$oid : String(r._id || '');
+            const id = this.extraerId(r._id);
+            const idRecurso = this.extraerId(r.recursoId || r.recurso_id);
+            const codigoRecurso = String(r.codigoRecurso || 'S/C').trim();
+            const nombreRecurso = String(r.nombreRecurso || 'Recurso').trim();
+            const fotoRecurso =
+              String(r.foto || r.strfoto || '').trim() ||
+              mapaFotos.get(idRecurso) ||
+              mapaFotos.get(codigoRecurso.toUpperCase()) ||
+              mapaFotos.get(nombreRecurso.toLowerCase()) ||
+              '';
             const fecha = this.normalizarFechaISO(r.fecha);
             return {
               _id: id,
               reserva_id: id,
-              codigoRecurso: String(r.codigoRecurso || 'S/C').trim(),
-              nombreRecurso: String(r.nombreRecurso || 'Recurso').trim(),
+              codigoRecurso,
+              nombreRecurso,
+              foto: fotoRecurso,
               ubicacion: String(r.ubicacion || 'Campus UTC').trim(),
               fecha,
               horaInicio: String(r.horaInicio || '00:00').trim(),

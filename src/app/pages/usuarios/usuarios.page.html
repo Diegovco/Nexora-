@@ -69,9 +69,13 @@
         @for (res of historialReservas; track res.reserva_id || $index; let i = $index) {
           <div class="item-card historial-item" [class.top-item]="i === 0">
             <div class="item-info">
-              <div class="icon-box" [class.is-top]="i === 0">
-                {{ i === 0 ? 'TOP' : '#' + (historialReservas.length - i) }}
-              </div>
+              @if (res.foto) {
+                <img [src]="res.foto" [alt]="res.nombreRecurso" class="recurso-thumb" />
+              } @else {
+                <div class="icon-box" [class.is-top]="i === 0">
+                  {{ i === 0 ? 'TOP' : '#' + (historialReservas.length - i) }}
+                </div>
+              }
               <div class="item-text">
                 <h4 class="item-title">{{ res.nombreRecurso }} ({{ res.codigoRecurso }})</h4>
                 @if (!esEstudiante) {
