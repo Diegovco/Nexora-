@@ -92,3 +92,16 @@ ion-footer { background: var(--nx-fondo); }
 .nx-barra a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--nx-gris); text-decoration: none; }
 .nx-barra ion-icon { font-size: 22px; }
 .nx-barra a.activa { color: #FFFFFF; font-weight: 700; }
+/* Espacio para la barra de estado del teléfono (hora, batería) y la barra de gestos.
+   Capacitor manda la medida en --safe-area-inset-*; si no llega, se usa env().
+   Las pantallas sin <ion-header> (login, crear cuenta, escanear, recursos, nuevo recurso)
+   reciben el espacio aquí; las que sí tienen encabezado ya lo dejan solas. */
+:root {
+  --ion-safe-area-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --ion-safe-area-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}
+
+.ion-page:not(:has(ion-header)) > ion-content {
+  --padding-top: var(--ion-safe-area-top);
+  --padding-bottom: var(--ion-safe-area-bottom);
+}
