@@ -2,6 +2,7 @@ import re
 from datetime import datetime
 from flask import jsonify
 from bson import ObjectId
+from werkzeug.security import generate_password_hash, check_password_hash
 
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
@@ -32,6 +33,17 @@ dbReportes = ColabsKey.dbconn["clReportes"] if ColabsKey.dbconn is not None else
 
 # 1. PERFIL DE USUARIO
 
+# --- Cifrado de contraseñas ---
+# La contraseña nunca se guarda tal cual: se guarda su "hash" (PBKDF2 + SHA-256 con sal aleatoria).
+# Un hash no se puede regresar a la contraseña original; para validar se vuelve a cifrar lo que
+# escribe el usuario y se compara.
+def fnCifrarContrasena(strContrasena):
+    return generate_password_hash(str(strContrasena), method="pbkdf2:sha256")
+
+
+def fnEstaCifrada(strGuardada):
+    return str(strGuardada).startswith("pbkdf2:")
+
 def fnGetUsers():
     try:
         arrFinalUsers = []
@@ -44,8 +56,7 @@ def fnGetUsers():
                 "strcorreoUsuario": objUser.get("strcorreoUsuario", ""),
                 "strmatricula": objUser.get("strmatricula", ""),
                 "strrol": objUser.get("strrol", ""),
-                "strwebsite": objUser.get("strwebsite", ""),
-                "strcontrasena": objUser.get("strcontrasena", "")
+                "strwebsite": objUser.get("strwebsite", "")
             })
             
         objResponse = Messages.succ200.copy()
@@ -89,7 +100,7 @@ def fnInsertUser(objUser):
             "strcorreoUsuario": strCorreo,
             "strrol": strRol,
             "strwebsite": str(objUser.get("strwebsite", "")),
-            "strcontrasena": str(objUser.get("strcontrasena", ""))
+            "strcontrasena": fnCifrarContrasena(objUser.get("strcontrasena", ""))
         }
         resultado = dbUsers.insert_one(nuevo)
         return jsonify({"_id": str(resultado.inserted_id), "strrol": strRol}), 201
@@ -108,6 +119,10 @@ def fnUpdateUser(strId, objCambios):
 
     if not cambios:
         return jsonify({"error": "No hay campos válidos para actualizar"}), 400
+
+    # Si cambia la contraseña, se guarda cifrada
+    if "strcontrasena" in cambios:
+        cambios["strcontrasena"] = fnCifrarContrasena(cambios["strcontrasena"])
 
     resultado = dbUsers.update_one(
         {"_id": ObjectId(strId)},
@@ -150,11 +165,50 @@ def fnGetUserByEmail(strCorreo):
             "strcorreoUsuario": objUser.get("strcorreoUsuario", ""),
             "strmatricula": objUser.get("strmatricula", ""),
             "strrol": objUser.get("strrol", ""),
-            "strwebsite": objUser.get("strwebsite", ""),
-            "strcontrasena": objUser.get("strcontrasena", "")
+            "strwebsite": objUser.get("strwebsite", "")
         }), 200
     except Exception as e:
         print("Error en fnGetUserByEmail:", e)
+        return jsonify(Messages.err500)
+
+
+def fnLogin(objDatos):
+    try:
+        strCorreo = str(objDatos.get("strcorreoUsuario", "")).strip()
+        strContrasena = str(objDatos.get("strcontrasena", ""))
+
+        objUser = fnBuscarUsuarioPorCorreo(strCorreo)
+        if not objUser or strContrasena == "":
+            return jsonify({"error": "Correo o contraseña incorrectos"}), 401
+
+        strGuardada = str(objUser.get("strcontrasena", ""))
+
+        if fnEstaCifrada(strGuardada):
+            blnCorrecta = check_password_hash(strGuardada, strContrasena)
+        else:
+            # Usuario creado antes del cifrado: se compara en texto plano una sola vez
+            # y, si es correcta, se guarda ya cifrada.
+            blnCorrecta = strGuardada == strContrasena
+            if blnCorrecta:
+                dbUsers.update_one(
+                    {"_id": objUser["_id"]},
+                    {"$set": {"strcontrasena": fnCifrarContrasena(strContrasena)}}
+                )
+
+        if not blnCorrecta:
+            return jsonify({"error": "Correo o contraseña incorrectos"}), 401
+
+        # Se regresa el usuario SIN la contraseña
+        return jsonify({
+            "_id": str(objUser['_id']),
+            "strnombreUsuario": objUser.get("strnombreUsuario", ""),
+            "strcorreoUsuario": objUser.get("strcorreoUsuario", ""),
+            "strmatricula": objUser.get("strmatricula", ""),
+            "strrol": objUser.get("strrol", ""),
+            "strwebsite": objUser.get("strwebsite", "")
+        }), 200
+    except Exception as e:
+        print("Error en fnLogin:", e)
         return jsonify(Messages.err500)
 
 

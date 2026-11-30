@@ -43,6 +43,10 @@ def GetUsers():
 def PostUser():
     return CallMethod.fnInsertUser(request.get_json(silent=True) or {})
 
+@app.route('/login', methods=['POST'])
+def Login():
+    return CallMethod.fnLogin(request.get_json(silent=True) or {})
+
 @app.route('/users/<strId>', methods=['PUT'])
 def PutUser(strId):
     return CallMethod.fnUpdateUser(

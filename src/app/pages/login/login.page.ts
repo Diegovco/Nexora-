@@ -52,15 +52,15 @@ export class LoginPage {
       return;
     }
 
-    this.http.get<any>(`${this.apiUrl}/users/email/${encodeURIComponent(cleanedEmail)}`).subscribe({
+    // La contraseña se valida en el servidor (ahí está cifrada); la app nunca la descarga
+    this.http.post<any>(`${this.apiUrl}/login`, {
+      strcorreoUsuario: cleanedEmail,
+      strcontrasena: enteredPassword
+    }).subscribe({
       next: (userFound) => {
-        if (userFound && userFound.strcontrasena === enteredPassword) {
-          console.log('Inicio de sesión exitoso para:', userFound.strcorreoUsuario);
-          localStorage.setItem('nexora_active_user', JSON.stringify(userFound));
-          this.navCtrl.navigateRoot('/inicio');
-        } else {
-          alert('Correo o contraseña incorrectos.');
-        }
+        console.log('Inicio de sesión exitoso para:', userFound.strcorreoUsuario);
+        localStorage.setItem('nexora_active_user', JSON.stringify(userFound));
+        this.navCtrl.navigateRoot('/inicio');
       },
       error: () => {
         alert('Correo o contraseña incorrectos.');

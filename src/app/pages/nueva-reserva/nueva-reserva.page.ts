@@ -15,6 +15,7 @@ import {
 import { addIcons } from 'ionicons';
 import { chevronBackOutline } from 'ionicons/icons';
 import { environment } from '../../../environments/environment';
+import { NotificacionesService } from '../../services/notificaciones.service';
 
 interface DiaEscolar {
   fechaISO: string;
@@ -95,7 +96,8 @@ export class NuevaReservaPage implements OnInit {
     private router: Router,
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
-    private zone: NgZone
+    private zone: NgZone,
+    private notificaciones: NotificacionesService
   ) {
     addIcons({ chevronBackOutline });
   }
@@ -342,6 +344,11 @@ export class NuevaReservaPage implements OnInit {
     this.http.post(`${this.apiUrl}/reservas`, nuevaReserva).subscribe({
       next: () => {
         this.enviando = false;
+        // Notificación en el celular (si el usuario da permiso)
+        this.notificaciones.avisar(
+          'Solicitud enviada',
+          `${this.recurso.nombre} el ${this.fecha} de ${this.horaInicio} a ${this.horaFin}. Te avisaremos cuando la revisen.`
+        );
         alert('Solicitud de reserva enviada para ' + this.recurso.nombre);
         this.router.navigateByUrl('/inicio');
       },

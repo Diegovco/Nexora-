@@ -22,6 +22,7 @@ import {
   refreshOutline
 } from 'ionicons/icons';
 import { environment } from '../../../environments/environment';
+import { NotificacionesService } from '../../services/notificaciones.service';
 
 @Component({
   selector: 'app-mis-reservas',
@@ -58,7 +59,8 @@ export class MisReservasPage implements OnInit {
   constructor(
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
-    private zone: NgZone
+    private zone: NgZone,
+    private notificaciones: NotificacionesService
   ) {
     addIcons({
       homeOutline,
@@ -246,6 +248,8 @@ export class MisReservasPage implements OnInit {
 
           this.reservas = filtradas;
           this.calcularContadoresSemanales(filtradas);
+          // Avisa si alguna reserva cambió a Aprobada o Rechazada
+          this.notificaciones.revisarCambiosDeEstado(filtradas);
           this.cargando = false;
           this.cdr.detectChanges();
         });
